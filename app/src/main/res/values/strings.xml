@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Blupie</string>
+    <string name="notification_listener_label">Blupie Auto-Track</string>
+</resources>
+

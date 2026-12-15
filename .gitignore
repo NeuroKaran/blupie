@@ -1,0 +1,90 @@
+# ==============================================================================
+# Sensitive & Local Configuration Files
+# ==============================================================================
+local.properties
+keystore.properties
+signing.properties
+secrets.properties
+google-services.json
+firebase-adminsdk-*.json
+
+.env
+.env.*
+!.env.example
+
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
+
+# ==============================================================================
+# Android / Gradle / Kotlin
+# ==============================================================================
+.gradle/
+.kotlin/
+build/
+*/build/
+captures/
+.cxx/
+.externalNativeBuild/
+
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.hprof
+
+# ==============================================================================
+# Large AI / ML Model Weights & Artifacts
+# ==============================================================================
+*.litertlm
+*.tflite
+*.task
+*.gguf
+*.safetensors
+*.onnx
+
+# ==============================================================================
+# Python / Training Pipeline
+# ==============================================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+training/outputs/
+training/checkpoints/
+training/logs/
+wandb/
+.huggingface/
+hf_cache/
+
+# ==============================================================================
+# IDEs & Editors
+# ==============================================================================
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+
+# ==============================================================================
+# OS & Temporary Files
+# ==============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.bak
+
