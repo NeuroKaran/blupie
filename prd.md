@@ -35,7 +35,8 @@ Most expense trackers fail because they log money passively after the fact (via 
 | **Language** | **Kotlin 2.x** + Coroutines & Flow | First-class null safety, sealed hierarchies for state machines, and structured concurrency for DB/IO operations. |
 | **UI Framework** | **[Jetpack Compose](https://developer.android.com/develop/ui/compose/documentation)** | Declarative UI enables frosted glassmorphism surfaces, procedural `Canvas` Indian Rangoli linework, AGSL grain shaders, and custom 3D silver coin `graphicsLayer` animations without cross-platform bridge overhead. |
 | **Architecture** | **Clean Architecture + MVI / UDF** | Strict separation between `domain` (pure Kotlin), `data` (Room + DataStore), `platform` (UPI intents, CameraX), and `ui` (state-driven screens). |
-| **Local Database** | **[Room](https://developer.android.com/training/data-storage/room)** (SQLite) | Compile-time SQL verification, reactive `Flow` queries, WAL mode, and deterministic schema migrations. Built in **Phase 1**, never deferred. |
+| **Local Database** | **[Room](https://developer.android.com/training/data-storage/room)** (SQLite) | Compile-time SQL verification, reactive `Flow` queries, WAL mode, and deterministic schema migrations (`version = 3`, 5 entities). |
+| **On-Device AI** | **[LiteRT-LM](https://ai.google.dev/edge)** (`litertlm-android`) + **Gemma 3** | Offline CPU-only inference (`gemma3-270m-it-q8.litertlm`) with auto-load on send, 2.5m idle unload, and fresh per-turn ledger grounding. |
 | **Preferences / Flags** | **Jetpack DataStore (Preferences)** | Type-safe, asynchronous storage for lightweight state (`activeHandoffId`, `defaultUpiPkg`, `defaultReflectionDays`, `biometricLockEnabled`). |
 | **Dependency Injection** | **[Hilt](https://developer.android.com/training/dependency-injection/hilt-android)** | Standard Android DI with built-in ViewModel, Navigation, and WorkManager integration ([Hilt + Jetpack](https://developer.android.com/training/dependency-injection/hilt-jetpack)). |
 | **Background Scheduling** | **[WorkManager](https://developer.android.com/develop/background-work/background-tasks/persistent)** | Guaranteed execution across app restarts and device reboots for abandoned-handoff nudges and 7/30-day "Future Me" reminders. |
@@ -64,13 +65,13 @@ Every production asset is selected for clean commercial distribution and zero th
 - **Glass Card Primitive (`BlupieGlassCard`):** Semi-transparent ice-white fill (`#FFFFFF` at `42–62%` alpha over the cerulean mesh) + 1dp top-left-to-bottom-right specular border gradient (`#FFFFFF` 75% → `#FFFFFF` 15%) + subtle soft elevation shadow.
 - **Backdrop Blur Guardrail:** Apply live `Modifier.blur()` / `RenderEffect` selectively on static headers, modal sheets, and floating navigation docks (API 31+); avoid heavy per-item live blur inside scrolling `LazyColumn` lists on mid-range Indian Android devices to guarantee locked 60/120fps scrolling.
 
-### 3.3 Mockup-to-Product Reconciliation Decisions
-Auditing the 10 design mockups (`Gemini_Generated_Image_*.png`) against the product architecture establishes these binding rules for implementation:
-1. **Unified Bottom Navigation Topology:** Mockups 2 & 9 show a 4-tab bottom dock (`Home`, `History`, `Insights`, `Vault`), whereas Mockup 10 shows a 3-tab dock (`Ledger`, `Vault`, `Settings`). Production standardizes on **one consistent 4-tab dock** (`Home`, `History`, `Insights`, `Vault`) with the floating **`Scan & Pay`** action on `Home`, while **`Settings`** is accessed via the top-right gear icon on `Home` and inside `Vault`. (`History` and `Ledger` refer to the same searchable ledger destination; `Vault` holds the offline privacy controls, CSV export, and App Lock.)
-2. **Intent-Preserving "Log a Spend" (Screen 1):** Tapping `Log a Spend` on Onboarding enters Screen 3 (`New Intent`) with `entryMode = MANUAL_LOG` rather than bypassing intent capture, upholding Section 1's core rule while allowing Screen 4 to save directly as `CONFIRMED_SUCCESS` (`MANUAL_NO_HANDOFF`) without launching a UPI app.
-3. **Explicit `Pause & Skip` Affordances:** Mockups 9 & 10 surface paused impulse savings (`₹1,450 saved from 4 paused impulse spends`, `Late-night sneakers · ₹2,999`). Because Screen 3 captures intent before amount entry, `Pause & Skip` is surfaced once an amount exists—as a secondary action on **Screen 4** (*"Pause & Skip this spend"*), **Screen 6**, and **Screen 7** (*"Changed my mind — Pause & Skip"*).
-4. **QR-First & Zero-Amount Guardrails:** If the user taps `Scan UPI QR` on Screen 4 while `amountPaise == 0L`, Screen 5 hides `₹0.00` in its bottom reminder card and populates `amountPaise` automatically if the scanned dynamic QR supplies `am`. Screen 7 blocks `Succeeded` confirmation if `editableAmountPaise == 0L` and prompts inline amount entry.
-5. **List & Hero Currency Formatting:** Hero balances (`₹14,280.00`, `₹250.00`) display Indian digit grouping with two decimal places (`alwaysShowPaise = true`); compact ledger rows (`-₹250`, `-₹120`) omit `.00` when paise are zero (`alwaysShowPaise = false`), and `Paused & Skipped` rows omit the leading minus sign (`₹2,999`).
+### 3.3 Current Navigation & Product Topology (Implemented)
+The implemented app streamlines the original 10-screen mockups into a focused **3-tab bottom dock** plus dedicated modal/flow routes (`BlupieRoutes.kt`):
+1. **3-Tab Bottom Dock (`Home`, `Pay`, `Insights`):** `Home` (`home`) shows the monthly spend hero, `Manual` quick-log button, recent activity, and top-right shortcuts for **Ask Blupie** (`ai/chat`) and **Settings** (`settings`). `Pay` (`pay`) provides quick QR/UPI payment entry, and `Insights` (`insights`) combines the **Daily Spend Pace** chart, monthly navigation, **Ask Blupie** offline banner, and searchable/filterable **History**.
+2. **Settings & Privacy Vault (`settings`):** Consolidates **On-device AI · Ask Blupie** model management (`Replace Model` / `Remove Copy`), **App Lock** (biometric/device PIN), **Auto-track UPI notifications** (`BlupieNotificationListenerService`), CSV Vault export, and **Open Source Licenses**.
+3. **Intent-Preserving "Log a Spend" & `Pause & Skip`:** Tapping `Manual` or `Log a Spend` enters `intent/new` (`IntentCaptureScreen`), upholding Section 1's intent-first rule while allowing `AmountPayeeScreen` to save directly as `CONFIRMED_SUCCESS` (`MANUAL_NO_HANDOFF`) or pause & skip impulse spends.
+4. **QR-First & Zero-Amount Guardrails:** Scanning a dynamic UPI QR populates `amountPaise` automatically if `am` is present, and `ReconcileScreen` blocks `Succeeded` confirmation if `editableAmountPaise == 0L`.
+5. **List & Hero Currency Formatting:** Hero balances (`₹3,688.00`) display Indian digit grouping with two decimal places (`alwaysShowPaise = true`); compact ledger rows (`-₹33`, `-₹500`) omit `.00` when paise are zero (`alwaysShowPaise = false`), and `Paused & Skipped` rows omit the leading minus sign.
 
 ---
 
@@ -318,26 +319,41 @@ Because `ActivityResultContracts.StartActivityForResult` does not fire reliably 
 
 ---
 
-### 5.8 10-Screen Route & State Contract Map
+### 5.8 Implemented Route & Screen Map (`BlupieRoutes.kt`)
 
-Every screen in the finalized 10-screen Blupie flow maps cleanly to a UDF contract (`StateFlow<UiState>`, `Event`, `Effect`):
+Every destination in the current app maps to a UDF contract (`StateFlow<UiState>`, `Event`, `Effect`):
 
-| # | Screen | Route | Primary `UiState` Fields | Key `UiEvent` Actions |
+| # | Screen | Route (`BlupieRoutes`) | Primary Implementation | Key Responsibilities |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **Onboarding** | `onboarding` | `hasCompletedOnboarding: Boolean` | `OnGetStarted`, `OnQuickLogSpend` (routes to `intent/new?manual=true`) |
-| **2** | **Home Dashboard** | `home` | `monthlyTotalPaise`, `dueReflectionsCount`, `recentSpends: List<ExpenseRow>`, `pendingCount` | `OnOpenReflections`, `OnTapScanAndPay`, `OnOpenSettings`, `OnSelectSpend` |
-| **3** | **New Intent Capture** | `intent/new` | `reason`, `selectedCategoryId`, `futureMeNote`, `reflectionDelayDays` (`7`/`30`), `isManualLog`, `canProceed` | `OnReasonChanged`, `OnCategorySelected`, `OnFutureNoteChanged`, `OnNextToAmount` |
-| **4** | **Amount & Payee** | `intent/{id}/amount` | `amountPaise`, `reasonSummary`, `recipientVpa`, `recipientName`, `recentPayees`, `isManualLog` | `OnKeypadInput`, `OnOpenQrScanner`, `OnSelectRecentPayee`, `OnVpaChanged`, `OnProceedToUpi`, `OnSaveManualSpend`, `OnPauseAndSkip` |
-| **5** | **UPI QR Scanner** | `intent/{id}/scan` | `torchEnabled`, `intentReminderSummary`, `amountPaise`, `scanError` | `OnQrDecoded(rawUri)`, `OnToggleTorch`, `OnPickFromGallery` (Photo Picker), `OnEnterManualVpa` |
-| **6** | **UPI App Handoff** | `intent/{id}/handoff` | `amountPaise`, `recipientVpa`, `installedUpiApps`, `defaultUpiPkg`, `handoffMode` | `OnSelectUpiApp(pkg)`, `OnCopyPayeeAndAmount`, `OnLaunchUpiApp`, `OnSwitchHandoffMode`, `OnPauseAndSkip` |
-| **7** | **Payment Confirmation** | `intent/{id}/confirm` | `editableAmountPaise`, `reason`, `prefilledStatus`, `upiTxnRef`, `canConfirmSuccess` | `OnEditAmount`, `OnConfirmSuccess`, `OnMarkPending`, `OnMarkFailed`, `OnMarkPausedSkipped` |
-| **8** | **Future Me Reflection** | `reflections` | `queueIndex`, `queueTotal`, `daysAgo`, `quoteText`, `amountPaise`, `categoryName` | `OnSubmitVerdict(WORTH_IT / NEUTRAL / COULD_SKIP)` |
-| **9** | **Monthly Insights** | `insights` | `selectedMonth`, `weeklyBars`, `pausedSavedPaise`, `pausedCount`, `categoryBreakdowns` | `OnMonthChanged`, `OnSelectDayBar`, `OnSelectCategory` |
-| **10** | **History / Ledger & Vault** | `history` / `vault` | `searchQuery`, `activeFilter` (`ALL`/`CONFIRMED`/`PENDING`/`PAUSED`), `items`, `appLockEnabled` | `OnSearchChanged`, `OnFilterSelected`, `OnSelectPendingItem`, `OnExportCsv`, `OnToggleAppLock`, `OnOpenSettings` |
+| **1** | **Onboarding** | `onboarding` | `OnboardingScreen` | First-run intro & quick entry into `intent/new` |
+| **2** | **Home Dashboard** | `home` | `HomeScreen`, `HomeViewModel` | Monthly total (`₹`), `Manual` button, recent activity, Ask Blupie & Settings header actions |
+| **3** | **Pay Hub** | `pay` | `PayScreen`, `QrScannerScreen` | Fast QR scan / UPI payment initiation |
+| **4** | **Pay Apps** | `pay/apps?retryId={retryId}` | `PayAppsScreen`, `PayAppsViewModel` | Installed UPI app picker & retry handoff |
+| **5** | **New Intent Capture** | `intent/new?manual={manual}&scanAfter={scanAfter}` | `IntentCaptureScreen`, `IntentCaptureViewModel` | Reason, category, Future Me note, reflection delay |
+| **6** | **Amount & Payee** | `intent/{expenseId}/amount?manual={manual}` | `AmountPayeeScreen`, `AmountPayeeViewModel` | Amount keypad, VPA/payee, QR scan, manual save, `Pause & Skip` |
+| **7** | **UPI App Handoff** | `intent/{expenseId}/handoff` | `HandoffScreen`, `HandoffViewModel` | Installed UPI app launch (Mode A/B), copy payee/amount |
+| **8** | **Payment Confirmation** | `intent/{expenseId}/confirm` | `ReconcileScreen`, `ReconcileViewModel` | Confirm `Succeeded`, `Pending`, `Failed`, or `Paused & Skipped` |
+| **9** | **Insights & History** | `insights` | `InsightsScreen`, `InsightsViewModel` | Daily spend pace bars, month switcher, Ask Blupie banner, search & filter ledger |
+| **10** | **Ask Blupie (AI Chat)** | `ai/chat` | `AiChatScreen`, `AiChatViewModel` | Offline LiteRT-LM chat with `GroundedFinancialContextBuilder` & `LedgerQueryAnalyzer` |
+| **11** | **Settings & Vault** | `settings` | `SettingsScreen`, `LedgerVaultViewModel` | On-device AI model import/remove, Biometric App Lock, Auto-track UPI notifications, CSV export, Open Source Licenses |
+
+> **Note:** `BlupieDatabase` is at **version 3** with 5 Room entities (`CategoryEntity`, `ExpenseIntentEntity`, `HandoffAttemptEntity`, `AiChatSessionEntity`, `AiChatMessageEntity`), and `ReflectionScreen` / `ReflectionViewModel` handles Future Me reflection reviews.
 
 ---
 
-### 5.9 Background Jobs (WorkManager)
+### 5.9 On-Device AI & UPI Notification Auto-Track (Implemented)
+
+- **Ask Blupie (`LiteRtAiRuntimeManager`):**
+  - Runs `gemma3-270m-it-q8.litertlm` strictly on `Backend.CPU(...)` off the main thread (`aiDispatcher`), with `maxNumTokens = 768` KV cache and fresh per-turn `Conversation` to prevent context rot.
+  - Auto-loads on demand when the user sends a prompt and unloads after **2.5 minutes (150s)** of inactivity, **15s** in background, or on `onTrimMemory`.
+  - Grounded per turn by `GroundedFinancialContextBuilder`, `LedgerQueryAnalyzer`, and `ContextCompactor`.
+  - Custom LoRA SFT + `.litertlm` export pipeline lives in `training/` (`generate_blupie_dataset.py`, `finetune_gemma3_blupie.py`, `export_litertlm.py`).
+- **Auto-Track UPI Notifications (`BlupieNotificationListenerService`):**
+  - Optional on-device `NotificationListenerService` (`PaymentNotificationParser` + `PaymentNotificationProcessor`) that captures incoming UPI app payment notifications locally without SMS or Accessibility permissions.
+
+---
+
+### 5.10 Background Jobs (WorkManager)
 
 | Worker | Trigger | Action | Notification Channel |
 | :--- | :--- | :--- | :--- |
@@ -346,7 +362,7 @@ Every screen in the finalized 10-screen Blupie flow maps cleanly to a UDF contra
 
 ---
 
-### 5.10 Security, Privacy & Data Ownership
+### 5.11 Security, Privacy & Data Ownership
 - **Zero Sensitive Permissions:** No `READ_SMS`, no `BIND_ACCESSIBILITY_SERVICE`, no `QUERY_ALL_PACKAGES`, and no `INTERNET` permission required in v1.0 (verifiable in Play Store Data Safety as "No data collected or shared with third parties").
 - **App Lock (`Vault` Screen 10):** Optional `BiometricPrompt` gate (AndroidX Biometric) for PIN/fingerprint protection over personal spending notes.
 - **Data Portability:** Built-in local CSV/JSON export using Android's Storage Access Framework (`ACTION_CREATE_DOCUMENT`) so users own 100% of their ledger and Future Me dataset without storage permissions.

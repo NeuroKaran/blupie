@@ -67,7 +67,7 @@ Most expense trackers either **scrape your SMS/bank feeds** to log money after i
 | :--- | :--- |
 | **Mindful UPI & Manual Logging** | Scan UPI QRs (CameraX + ML Kit), hand off to installed UPI apps, or log manual spends with intent notes and categories. |
 | **Auto-Track UPI Notifications** | Optional on-device `NotificationListenerService` parses incoming UPI payment notifications locally—no SMS or accessibility permissions. |
-| **Ask Blupie (On-Device CPU AI)** | Runs `gemma3-270m-it-q8.litertlm` via LiteRT-LM on CPU. Auto-loads when you send a message and auto-unloads after **2.5 min** idle. |
+| **Ask Blupie (On-Device CPU AI)** | Runs `gemma3-270m-it-q8.litertlm` via LiteRT-LM on CPU (`maxNumTokens = 768`). Auto-loads when you send a message and auto-unloads after **2.5 min** idle (or **15s** in background). |
 | **Fresh Ledger Grounding** | `GroundedFinancialContextBuilder` & `LedgerQueryAnalyzer` inject live, deterministic ledger facts into every prompt to prevent hallucinated numbers. |
 | **Insights & Searchable History** | Daily spend pace bar chart, month-over-month navigation, paused impulse savings, and instant search by reason, note, or UPI ID. |
 | **Privacy & Vault** | Biometric / Device PIN **App Lock**, local **CSV Vault export**, and zero analytics or backend servers. |
@@ -119,7 +119,7 @@ blupie/
 | :--- | :--- |
 | **Language** | Kotlin (JVM 17) + Coroutines & Flow |
 | **UI & Design** | Jetpack Compose, Material 3, Navigation Compose, Procedural `Canvas` Rangoli |
-| **Local Persistence** | Room (SQLite) + Jetpack DataStore (Preferences) |
+| **Local Persistence** | Room v3 (SQLite, 5 entities) + Jetpack DataStore (Preferences) |
 | **DI & Background** | Hilt + WorkManager |
 | **QR & Camera** | CameraX + ML Kit Barcode Scanning + ZXing |
 | **Security** | AndroidX Biometric (Fingerprint / Device PIN) |
